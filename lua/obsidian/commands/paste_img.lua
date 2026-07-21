@@ -4,9 +4,17 @@ local paste_img = require("obsidian.img_paste").paste_img
 
 ---@param client obsidian.Client
 return function(client, data)
-  local img_folder = Path.new(client.opts.attachments.img_folder)
+  -- Resolve the target folder. A user-supplied `img_folder_func` (given the
+  -- client) may override the static `img_folder` per note, e.g. to route by
+  -- the current note's filename prefix.
+  local folder = client.opts.attachments.img_folder
+  if client.opts.attachments.img_folder_func then
+    folder = client.opts.attachments.img_folder_func(client)
+  end
+
+  local img_folder = Path.new(folder)
   if not img_folder:is_absolute() then
-    img_folder = client.dir / client.opts.attachments.img_folder
+    img_folder = client.dir / folder
   end
 
   ---@type string|?
