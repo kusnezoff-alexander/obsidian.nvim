@@ -10,7 +10,10 @@ local compat = require "obsidian.compat"
 
 local M = {}
 
-M._BASE_CMD = { "rg", "--no-config", "--type=md" }
+-- NOTE: a vault's '.gitignore' controls what gets published, not which notes exist, so we don't respect it.
+-- Otherwise renames would silently leave broken links in git-ignored notes. Hidden directories are still skipped,
+-- and notes can still be excluded with an '.ignore' file.
+M._BASE_CMD = { "rg", "--no-config", "--type=md", "--no-ignore-vcs" }
 M._SEARCH_CMD = compat.flatten { M._BASE_CMD, "--json" }
 M._FIND_CMD = compat.flatten { M._BASE_CMD, "--files" }
 
@@ -601,7 +604,7 @@ M.find_notes_async = function(dir, note_file_name, callback)
     hidden = false,
     add_dirs = false,
     only_dirs = true,
-    respect_gitignore = true,
+    respect_gitignore = false,
     on_insert = visit_dir,
     on_exit = function(_)
       callback(notes)

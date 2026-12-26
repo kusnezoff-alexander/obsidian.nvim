@@ -268,3 +268,51 @@ describe("search.find_code_blocks", function()
     assert.are.same(results, search.find_code_blocks(lines))
   end)
 end)
+
+describe("search in a vault with git-ignored notes", function()
+  local dir
+
+  before_each(function()
+    dir = vim.fn.tempname()
+    vim.fn.mkdir(dir .. "/.git", "p")
+    vim.fn.mkdir(dir .. "/daily", "p")
+    vim.fn.mkdir(dir .. "/.trash", "p")
+    vim.fn.writefile({ "/*", "!/public*" }, dir .. "/.gitignore")
+    for _, name in ipairs { "public", "private", "daily/day", ".trash/gone" } do
+      vim.fn.writefile({ "see [[target]]" }, dir .. "/" .. name .. ".md")
+    end
+  end)
+
+  after_each(function()
+    vim.fn.delete(dir, "rf")
+  end)
+
+  it("should find references in git-ignored notes but not in hidden directories", function()
+    local cmd = search.build_search_cmd(dir, "[[target]]", { fixed_strings = true })
+    local names = {}
+    for _, line in ipairs(vim.fn.systemlist(cmd)) do
+      local item = vim.json.decode(line)
+      if item.type == "match" then
+        names[#names + 1] = vim.fs.basename(item.data.path.text)
+      end
+    end
+    table.sort(names)
+    assert.are.same({ "day.md", "private.md", "public.md" }, names)
+  end)
+
+  it("should find git-ignored notes by name", function()
+    assert.equals(1, #vim.fn.systemlist(search.build_find_cmd(dir, "private")))
+    assert.equals(0, #vim.fn.systemlist(search.build_find_cmd(dir, "gone")))
+  end)
+
+  it("should find notes in git-ignored directories by exact file name", function()
+    local found
+    search.find_notes_async(dir, "day.md", function(matches)
+      found = matches
+    end)
+    vim.wait(2000, function()
+      return found ~= nil
+    end)
+    assert.equals(1, #found)
+  end)
+end)

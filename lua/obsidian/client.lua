@@ -1560,7 +1560,7 @@ Client.apply_async_raw = function(self, on_path, opts)
   scan.scan_dir(tostring(self.dir), {
     hidden = false,
     add_dirs = false,
-    respect_gitignore = true,
+    respect_gitignore = false,
     search_pattern = opts.pattern or ".*%.md",
     on_insert = function(entry)
       entry = Path.new(entry):resolve { strict = true }
